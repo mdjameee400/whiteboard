@@ -1,92 +1,53 @@
 'use client'
 
 import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
+import useSWR from 'swr'
 import { Eraser, Pencil, Trash2, Undo2, X } from 'lucide-react'
 
 type Point = { x: number; y: number }
-type Stroke = { points: Point[]; color: string; width: number; erase?: boolean }
-type ChatMessage = { initial: string; name: string; text: string; time: string }
-
+type Stroke = { id?: string; points: Point[]; color: string; width: number; erase?: boolean; username?: string }
+type ChatMessage = { id?: string; initial: string; name: string; text: string; time: string }
 const COLORS = ['#111111', '#ffffff', '#777777', '#b4b4b4', '#dddddd']
 const SEED_MESSAGES: ChatMessage[] = [
-  { initial: 'R', name: 'Rahat', text: "Hey everyone! Let’s start sketching.", time: '10:31 AM' },
+  { initial: 'R', name: 'Rahat', text: "Hey everyone! Let's start sketching.", time: '10:31 AM' },
   { initial: 'U', name: 'User_813', text: 'Joined. PIN accepted.', time: '10:31 AM' },
   { initial: 'S', name: 'Samina', text: 'Drawing looks good!', time: '10:32 AM' },
-  { initial: 'T', name: 'Tanvir', text: 'Added the UX flow ideas.', time: '10:32 AM' },
 ]
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
-function PasskeyModal({ onUnlock }: { onUnlock: () => void }) {
-  const [passkey, setPasskey] = useState('')
+function Gate({ mode, onSubmit }: { mode: 'passkey' | 'username'; onSubmit: (value: string) => void }) {
+  const [value, setValue] = useState('')
   const [error, setError] = useState('')
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (passkey === '289') {
-      setError('')
-      onUnlock()
-    } else {
-      setError('Incorrect passkey. Try again.')
-    }
-  }
-  return (
-    <div className="gate-overlay">
-      <form className="passkey-card" onSubmit={submit}>
-        <button className="modal-close" type="button" aria-label="Close access dialog"><X size={18} /></button>
-        <h1>ENTER PASSKEY TO ACCESS</h1>
-        <label htmlFor="passkey">Passkey</label>
-        <input id="passkey" autoFocus type="password" inputMode="numeric" value={passkey} onChange={(event) => { setPasskey(event.target.value); setError('') }} placeholder="••••••••••" aria-describedby={error ? 'passkey-error' : undefined} />
-        {error && <p id="passkey-error" className="passkey-error" role="alert">{error}</p>}
-        <button className="forgot" type="button">FORGOT PASSKEY?</button>
-        <button className="unlock" type="submit">UNLOCK WHITEBOARD</button>
-      </form>
-    </div>
-  )
+  const submit = (event: FormEvent) => { event.preventDefault(); const clean = value.trim(); if (mode === 'passkey' && clean !== '289') return setError('Incorrect passkey. Try again.'); if (mode === 'username' && clean.length < 2) return setError('Enter at least 2 characters.'); onSubmit(clean) }
+  return <div className="gate-overlay"><form className="passkey-card" onSubmit={submit}><button className="modal-close" type="button" aria-label="Close access dialog"><X size={18} /></button><h1>{mode === 'passkey' ? 'ENTER PASSKEY TO ACCESS' : 'CHOOSE YOUR USERNAME'}</h1><label htmlFor="gate-value">{mode === 'passkey' ? 'Passkey' : 'Username'}</label><input id="gate-value" autoFocus type={mode === 'passkey' ? 'password' : 'text'} inputMode={mode === 'passkey' ? 'numeric' : 'text'} value={value} onChange={(event) => { setValue(event.target.value); setError('') }} placeholder={mode === 'passkey' ? '••••••••••' : 'e.g. Alex'} aria-describedby={error ? 'gate-error' : undefined} />{error && <p id="gate-error" className="passkey-error" role="alert">{error}</p>}{mode === 'passkey' && <button className="forgot" type="button">FORGOT PASSKEY?</button>}<button className="unlock" type="submit">{mode === 'passkey' ? 'UNLOCK WHITEBOARD' : 'ENTER WHITEBOARD'}</button></form></div>
 }
 
-function Toolbar({ tool, setTool, color, setColor, width, setWidth, onUndo, onClear }: { tool: 'pencil' | 'eraser'; setTool: (tool: 'pencil' | 'eraser') => void; color: string; setColor: (color: string) => void; width: number; setWidth: (width: number) => void; onUndo: () => void; onClear: () => void }) {
-  return <div className="toolbar" aria-label="Drawing tools">
-    <button className={tool === 'pencil' ? 'tool active' : 'tool'} onClick={() => setTool('pencil')}><Pencil size={18} /> Pencil</button>
-    <button className={tool === 'eraser' ? 'tool active' : 'tool'} onClick={() => setTool('eraser')}><Eraser size={18} /> Eraser</button>
-    <button className="icon-tool" onClick={onClear} aria-label="Clear whiteboard"><Trash2 size={17} /></button>
-    <div className="divider" />
-    <div className="colors" aria-label="Stroke color">{COLORS.map((item) => <button key={item} aria-label={`Use ${item} stroke`} className={`color ${color === item ? 'selected' : ''}`} style={{ backgroundColor: item }} onClick={() => { setColor(item); setTool('pencil') }} />)}</div>
-    <div className="divider" />
-    <label className="width-control">Stroke width <input type="range" min="1" max="8" value={width} onChange={(event) => setWidth(Number(event.target.value))} /><span>{width}</span></label>
-    <button className="icon-tool" onClick={onUndo} aria-label="Undo last stroke"><Undo2 size={17} /></button>
-  </div>
+function Toolbar({ tool, setTool, color, setColor, width, setWidth, onUndo, onClear }: { tool: 'pencil' | 'eraser'; setTool: (v: 'pencil' | 'eraser') => void; color: string; setColor: (v: string) => void; width: number; setWidth: (v: number) => void; onUndo: () => void; onClear: () => void }) {
+  return <div className="toolbar" aria-label="Drawing tools"><button className={tool === 'pencil' ? 'tool active' : 'tool'} onClick={() => setTool('pencil')}><Pencil size={18} /> Pencil</button><button className={tool === 'eraser' ? 'tool active' : 'tool'} onClick={() => setTool('eraser')}><Eraser size={18} /> Eraser</button><button className="icon-tool" onClick={onClear} aria-label="Clear whiteboard"><Trash2 size={17} /></button><div className="divider" /><div className="colors" aria-label="Stroke color">{COLORS.map((item) => <button key={item} aria-label={`Use ${item} stroke`} className={`color ${color === item ? 'selected' : ''}`} style={{ backgroundColor: item }} onClick={() => { setColor(item); setTool('pencil') }} />)}</div><div className="divider" /><label className="width-control">Stroke width <input type="range" min="1" max="8" value={width} onChange={(event) => setWidth(Number(event.target.value))} /><span>{width}</span></label><button className="icon-tool" onClick={onUndo} aria-label="Undo last stroke"><Undo2 size={17} /></button></div>
 }
 
-function ChatPanel({ messages, onSend }: { messages: ChatMessage[]; onSend: (text: string) => void }) {
-  const [text, setText] = useState('')
-  const submit = (event: FormEvent) => { event.preventDefault(); if (text.trim()) { onSend(text.trim()); setText('') } }
-  return <aside className="chat-panel"><div className="chat-heading"><span>LIVE CHAT</span><span>({messages.length})</span></div><div className="chat-list">{messages.map((message, index) => <div className="message" key={`${message.name}-${index}`}><span className="avatar">{message.initial}</span><div className="message-body"><div><strong>{message.name}</strong><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div><form className="chat-form" onSubmit={submit}><input aria-label="Chat message" value={text} onChange={(event) => setText(event.target.value)} placeholder="Type message..." /><button type="submit">Send</button></form></aside>
-}
-
-function WhiteboardCanvas({ strokes, setStrokes, tool, color, width }: { strokes: Stroke[]; setStrokes: (strokes: Stroke[]) => void; tool: 'pencil' | 'eraser'; color: string; width: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const drawing = useRef(false)
-  const current = useRef<Stroke | null>(null)
+function WhiteboardCanvas({ strokes, onStroke, tool, color, width }: { strokes: Stroke[]; onStroke: (stroke: Stroke) => void; tool: 'pencil' | 'eraser'; color: string; width: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null); const current = useRef<Stroke | null>(null)
   useEffect(() => { const canvas = canvasRef.current; if (!canvas) return; const rect = canvas.getBoundingClientRect(); const ratio = window.devicePixelRatio || 1; canvas.width = rect.width * ratio; canvas.height = rect.height * ratio; const context = canvas.getContext('2d'); if (!context) return; context.scale(ratio, ratio); context.fillStyle = '#fff'; context.fillRect(0, 0, rect.width, rect.height); strokes.forEach((stroke) => { context.beginPath(); context.strokeStyle = stroke.color; context.lineWidth = stroke.width; context.lineCap = 'round'; context.lineJoin = 'round'; stroke.points.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)); context.stroke() }) }, [strokes])
   const point = (event: ReactPointerEvent<HTMLCanvasElement>) => { const rect = event.currentTarget.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top } }
-  const start = (event: ReactPointerEvent<HTMLCanvasElement>) => { event.currentTarget.setPointerCapture(event.pointerId); drawing.current = true; current.current = { points: [point(event)], color: tool === 'eraser' ? '#ffffff' : color, width: tool === 'eraser' ? width * 5 : width }; setStrokes([...strokes, current.current]) }
-  const move = (event: ReactPointerEvent<HTMLCanvasElement>) => { if (!drawing.current || !current.current) return; current.current.points.push(point(event)); setStrokes([...strokes.slice(0, -1), current.current]) }
-  const end = () => { drawing.current = false; current.current = null }
-  return <canvas ref={canvasRef} className="drawing-canvas" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} aria-label="Interactive whiteboard canvas" />
+  const start = (event: ReactPointerEvent<HTMLCanvasElement>) => { event.currentTarget.setPointerCapture(event.pointerId); current.current = { points: [point(event)], color: tool === 'eraser' ? '#fff' : color, width: tool === 'eraser' ? width * 5 : width, erase: tool === 'eraser' }; onStroke(current.current) }
+  const move = (event: ReactPointerEvent<HTMLCanvasElement>) => { if (!current.current) return; current.current.points.push(point(event)); onStroke({ ...current.current }) }
+  return <canvas ref={canvasRef} className="drawing-canvas" onPointerDown={start} onPointerMove={move} onPointerUp={() => { current.current = null }} onPointerCancel={() => { current.current = null }} aria-label="Interactive whiteboard canvas" />
+}
+
+function ChatPanel({ enabled, messages, onJoin, onSend }: { enabled: boolean; messages: ChatMessage[]; onJoin: () => void; onSend: (text: string) => void }) {
+  const [text, setText] = useState(''); const submit = (event: FormEvent) => { event.preventDefault(); if (text.trim()) { onSend(text.trim()); setText('') } }
+  return <aside className={`chat-panel ${!enabled ? 'chat-disabled' : ''}`}><div className="chat-heading"><span>LIVE CHAT</span><span>({messages.length})</span></div><div className="chat-list">{!enabled ? <div className="chat-lock"><strong>Chat is disabled</strong><span>Join the conversation to start chatting.</span><button type="button" onClick={onJoin}>JOIN CHAT</button></div> : messages.map((message, index) => <div className="message" key={message.id || `${message.name}-${index}`}><span className="avatar">{message.initial}</span><div className="message-body"><div><strong>{message.name}</strong><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div>{enabled && <form className="chat-form" onSubmit={submit}><input aria-label="Chat message" value={text} onChange={(event) => setText(event.target.value)} placeholder="Type message..." /><button type="submit">Send</button></form>}</aside>
 }
 
 export default function Home() {
-  const [unlocked, setUnlocked] = useState(false)
-  const [strokes, setStrokes] = useState<Stroke[]>([])
-  const [tool, setTool] = useState<'pencil' | 'eraser'>('pencil')
-  const [color, setColor] = useState('#111111')
-  const [width, setWidth] = useState(3)
-  const [messages, setMessages] = useState(SEED_MESSAGES)
-  return <main className="whiteboard-shell">
-    <header className="app-header"><span>WHITEBOARD</span></header>
-    <section className="workspace">
-      <div className="canvas-frame"><WhiteboardCanvas strokes={strokes} setStrokes={setStrokes} tool={tool} color={color} width={width} /><Toolbar tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth} onUndo={() => setStrokes(strokes.slice(0, -1))} onClear={() => setStrokes([])} /></div>
-      <ChatPanel messages={messages} onSend={(text) => setMessages([...messages, { initial: 'Y', name: 'You', text, time: 'Now' }])} />
-    </section>
-    <div className="status-spark" aria-hidden="true">✦</div>
-    {!unlocked && <PasskeyModal onUnlock={() => setUnlocked(true)} />}
-  </main>
+  const [stage, setStage] = useState<'passkey' | 'username' | 'ready'>('passkey'); const [username, setUsername] = useState(''); const [chatJoined, setChatJoined] = useState(false); const [strokes, setStrokes] = useState<Stroke[]>([]); const [tool, setTool] = useState<'pencil' | 'eraser'>('pencil'); const [color, setColor] = useState('#111'); const [width, setWidth] = useState(3)
+  const { data, mutate } = useSWR(stage === 'ready' ? '/api/room?room=main' : null, fetcher, { refreshInterval: 1200, revalidateOnFocus: true })
+  const serverStrokes: Stroke[] = data?.strokes || []; const messages: ChatMessage[] = data?.messages?.map((m: { id: string; username: string; text: string; created_at: string }) => ({ id: m.id, initial: m.username[0]?.toUpperCase() || '?', name: m.username, text: m.text, time: new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) })) || SEED_MESSAGES
+  const allStrokes = [...serverStrokes, ...strokes.filter((s) => !s.id)]
+  const post = async (body: unknown) => { await fetch('/api/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: 'main', username, ...body }) }); mutate() }
+  const addStroke = (stroke: Stroke) => { setStrokes((current) => [...current, stroke]); if (stroke.points.length === 1) post({ type: 'stroke', ...stroke }) }
+  const joinChat = () => setChatJoined(true)
+  const sendMessage = (text: string) => post({ type: 'message', text })
+  return <main className="whiteboard-shell"><header className="app-header"><span>WHITEBOARD</span>{stage === 'ready' && <span className="user-badge">{username}</span>}</header><section className="workspace"><div className="canvas-frame"><WhiteboardCanvas strokes={allStrokes} onStroke={addStroke} tool={tool} color={color} width={width} /><Toolbar tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth} onUndo={() => setStrokes((s) => s.slice(0, -1))} onClear={() => setStrokes([])} /></div><ChatPanel enabled={chatJoined} messages={messages} onJoin={joinChat} onSend={sendMessage} /></section><div className="status-spark" aria-hidden="true">✦</div>{stage !== 'ready' && <Gate mode={stage} onSubmit={(value) => stage === 'passkey' ? setStage('username') : (setUsername(value), setStage('ready'))} />}</main>
 }

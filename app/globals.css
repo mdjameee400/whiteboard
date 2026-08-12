@@ -29,6 +29,10 @@ button { cursor: pointer; }
 .chat-heading { font-size: 13px; font-weight: 800; padding: 9px 8px; border-bottom: 1px solid #333; }
 .chat-heading span + span { margin-left: 3px; }
 .chat-list { flex: 1; padding: 10px 7px; }
+.chat-disabled .chat-list { display: grid; place-items: center; }
+.chat-lock { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; text-align: center; color: #ddd; font-size: 11px; }
+.chat-lock strong { color: #fff; font-size: 13px; }
+.chat-lock button { border: 0; border-radius: 4px; background: #fff; color: #111; padding: 7px 12px; font-size: 10px; font-weight: 700; }
 .message { display: flex; gap: 7px; margin-bottom: 13px; }
 .avatar { flex: 0 0 29px; width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #111; font-size: 15px; }
 .message-body { min-width: 0; font-size: 11px; line-height: 1.25; }
