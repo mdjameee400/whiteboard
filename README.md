@@ -1,12 +1,51 @@
-# 🎨 Whiteboard – Real-Time Collaborative Drawing & Chat Platform
+# Whiteboard & Real-Time Workspace
 
-A modern, real-time collaborative whiteboard application with integrated live chat, file sharing, and admin controls. Perfect for remote teams, educators, and anyone who needs to collaborate visually in real-time.
-
-**Live demo:** Deployed on Vercel | **Tech Stack:** Next.js 16 + React 19 + Tailwind CSS + Pusher Channels + PostgreSQL
+A minimalist, high-contrast collaborative whiteboard app with integrated real-time communication tools designed for seamless visual collaboration.
 
 ---
 
-## ✨ Features
+## 🚀 Quick Demo Access (For Testing)
+
+To explore the tools and features inside the application, use the public demo access code below on the entry screen:
+
+* **Demo Access Passcode:** `123` *(or any passcode shared by your host)*
+
+---
+
+## 🧐 What's Inside & Key Features
+
+This application combines dynamic visual drawing tools with a concealed real-time communication channel.
+
+### 🎨 1. Real-Time Interactive Canvas
+* **Freehand Drawing:** Multiple brush styles, colors, and line thicknesses.
+* **Canvas Controls:** Clear canvas, undo/redo actions, and real-time canvas synchronization across connected devices.
+* **Privacy Controls:** Blurry overlay screen upon arrival until a valid access code is entered.
+
+### 💬 2. Concealed Communication Suite
+* **Stealth Trigger:** Access the live communication panel directly using the keybinding shortcut (`/`) or by clicking the `/` prefix in the top navbar.
+* **File & Image Sharing:** Drag and drop or upload images and document attachments with direct inline download links for connected users.
+* **Privacy Mode:** Messages and attachments are masked/blurred by default until clicked or toggled, preventing unauthorized shoulder-peeking.
+
+---
+
+## 🎯 Purpose of the Project
+
+This project was built to solve two primary challenges:
+1. **Seamless Visual Collaboration:** Providing a minimal, lag-free whiteboard for real-time brainstorming and drawing.
+2. **Privacy-Focused Interaction:** Offering a discreet communication interface embedded within a drawing workspace, eliminating clutter while maintaining privacy.
+
+---
+
+## 🛠️ Tech Stack
+
+* **Frontend:** React, Tailwind CSS, Lucide Icons
+* **Real-time Engine:** Pusher Channels
+* **Database & Storage:** Serverless PostgreSQL (Neon)
+* **Hosting:** Vercel
+
+---
+
+## ✨ Core Features
 
 - **Real-Time Collaborative Drawing**
   - Multi-user simultaneous drawing with live stroke synchronization

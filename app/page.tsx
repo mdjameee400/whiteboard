@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowLeft, Download, Eraser, FileText, Image as ImageIcon, Paperclip, Pencil, Trash2, Undo2, X, RefreshCw } from 'lucide-react'
 
@@ -479,9 +479,9 @@ export default function Home() {
     if (stroke.points.length === 1) post({ type: 'stroke', ...stroke })
   }
 
-  const toggleChat = () => {
+  const toggleChat = useCallback(() => {
     setChatOpen((prev) => !prev)
-  }
+  }, [])
 
   const joinChat = () => setChatJoined(true)
   const sendMessage = (text: string) => post({ type: 'message', text })
