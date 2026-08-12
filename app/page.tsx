@@ -444,7 +444,7 @@ export default function Home() {
       document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [chatOpen, toggleChat])
+  }, [chatOpen])
 
   const serverStrokes: Stroke[] = data?.strokes || []
   const attachments: Attachment[] = data?.attachments || []
