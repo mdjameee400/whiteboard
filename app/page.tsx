@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { ArrowLeft, Download, Eraser, FileText, Image as ImageIcon, MessageCircle, Paperclip, Pencil, Trash2, Undo2, X, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Download, Eraser, FileText, Image as ImageIcon, Paperclip, Pencil, Trash2, Undo2, X, RefreshCw } from 'lucide-react'
 
 type Point = { x: number; y: number }
 type Stroke = { id?: string; points: Point[]; color: string; width: number; erase?: boolean; username?: string }
@@ -391,6 +391,7 @@ export default function Home() {
   const [tool, setTool] = useState<'pencil' | 'eraser'>('pencil')
   const [color, setColor] = useState('#111')
   const [width, setWidth] = useState(3)
+  const modalRef = useRef<HTMLDivElement>(null)
 
   const { data, mutate } = useSWR(stage === 'ready' ? '/api/room?room=main' : null, fetcher, {
     refreshInterval: 1200,
@@ -404,6 +405,30 @@ export default function Home() {
       setStage('passkey')
     }
   }, [data])
+
+  // Handle escape key and click outside to close chat
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && chatOpen) {
+        setChatOpen(false)
+      }
+    }
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+        setChatOpen(false)
+      }
+    }
+
+    if (chatOpen) {
+      document.addEventListener('keydown', handleEscape)
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => {
+        document.removeEventListener('keydown', handleEscape)
+        document.removeEventListener('mousedown', handleClickOutside)
+      }
+    }
+  }, [chatOpen])
 
   const serverStrokes: Stroke[] = data?.strokes || []
   const attachments: Attachment[] = data?.attachments || []
@@ -454,22 +479,23 @@ export default function Home() {
     <main className="whiteboard-shell">
       <header className="app-header">
         <span>WHITEBOARD</span>
-        {stage === 'ready' && <span className="user-badge">{username}</span>}
         {stage === 'ready' && (
-          <button
-            className="chat-toggle"
-            type="button"
-            onClick={() => setChatOpen((open) => !open)}
-            aria-label={chatOpen ? 'Hide chat' : 'Open chat'}
-            aria-expanded={chatOpen}
-          >
-            <MessageCircle size={21} />
-            <span>{messages.length}</span>
-          </button>
+          <span className="user-badge">
+            <button
+              className="chat-prefix"
+              type="button"
+              onClick={() => setChatOpen((open) => !open)}
+              aria-label="Open chat"
+              title="Open chat"
+            >
+              /
+            </button>
+            <span>{username}</span>
+          </span>
         )}
       </header>
 
-      <section className={`workspace ${chatOpen ? 'chat-visible' : 'chat-hidden'}`}>
+      <section className="workspace">
         <div className="canvas-frame">
           <WhiteboardCanvas strokes={allStrokes} onStroke={addStroke} tool={tool} color={color} width={width} />
           <Toolbar
@@ -483,15 +509,20 @@ export default function Home() {
             onClear={() => setStrokes([])}
           />
         </div>
+        
         {chatOpen && (
-          <ChatPanel
-            enabled={chatJoined}
-            messages={messages}
-            attachments={attachments}
-            onJoin={joinChat}
-            onSend={sendMessage}
-            onUpload={uploadAttachment}
-          />
+          <div className="chat-modal-overlay">
+            <div className="chat-modal" ref={modalRef}>
+              <ChatPanel
+                enabled={chatJoined}
+                messages={messages}
+                attachments={attachments}
+                onJoin={joinChat}
+                onSend={sendMessage}
+                onUpload={uploadAttachment}
+              />
+            </div>
+          </div>
         )}
       </section>
 
