@@ -62,6 +62,40 @@ export async function initDb() {
           PRIMARY KEY (ip, action)
         );
 
+        CREATE TABLE IF NOT EXISTS whiteboard_messages (
+          id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+          room_id TEXT NOT NULL DEFAULT 'main',
+          username TEXT NOT NULL,
+          text TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS whiteboard_strokes (
+          id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+          room_id TEXT NOT NULL DEFAULT 'main',
+          username TEXT NOT NULL,
+          points JSONB NOT NULL,
+          color TEXT NOT NULL,
+          width INT NOT NULL,
+          erase BOOLEAN DEFAULT FALSE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS whiteboard_attachments (
+          id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+          room_id TEXT NOT NULL DEFAULT 'main',
+          username TEXT NOT NULL,
+          pathname TEXT NOT NULL,
+          filename TEXT NOT NULL,
+          content_type TEXT NOT NULL,
+          size INT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_messages_room_created ON whiteboard_messages(room_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_strokes_room_created ON whiteboard_strokes(room_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_attachments_room_created ON whiteboard_attachments(room_id, created_at DESC);
+
         INSERT INTO whiteboard_system_config (key, value)
         VALUES ('panic_lock', 'false')
         ON CONFLICT (key) DO NOTHING;
