@@ -406,11 +406,23 @@ export default function Home() {
     }
   }, [data])
 
-  // Handle escape key and click outside to close chat
+  // Handle global keyboard shortcuts and click outside to close chat
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeElement = document.activeElement as HTMLElement
+      const isInInputField = activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA' || activeElement?.contentEditable === 'true'
+
+      // Escape key to close chat
       if (e.key === 'Escape' && chatOpen) {
         setChatOpen(false)
+        return
+      }
+
+      // "/" key to toggle chat (but not if typing in input field)
+      if (e.key === '/' && !isInInputField) {
+        e.preventDefault()
+        toggleChat()
+        return
       }
     }
 
@@ -420,15 +432,19 @@ export default function Home() {
       }
     }
 
+    // Always listen for "/" key to toggle chat
+    document.addEventListener('keydown', handleKeyDown)
+
+    // Only listen for Escape and click outside when chat is open
     if (chatOpen) {
-      document.addEventListener('keydown', handleEscape)
       document.addEventListener('mousedown', handleClickOutside)
-      return () => {
-        document.removeEventListener('keydown', handleEscape)
-        document.removeEventListener('mousedown', handleClickOutside)
-      }
     }
-  }, [chatOpen])
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [chatOpen, toggleChat])
 
   const serverStrokes: Stroke[] = data?.strokes || []
   const attachments: Attachment[] = data?.attachments || []
@@ -463,6 +479,10 @@ export default function Home() {
     if (stroke.points.length === 1) post({ type: 'stroke', ...stroke })
   }
 
+  const toggleChat = () => {
+    setChatOpen((prev) => !prev)
+  }
+
   const joinChat = () => setChatJoined(true)
   const sendMessage = (text: string) => post({ type: 'message', text })
 
@@ -484,9 +504,9 @@ export default function Home() {
             <button
               className="chat-prefix"
               type="button"
-              onClick={() => setChatOpen((open) => !open)}
-              aria-label="Open chat"
-              title="Open chat"
+              onClick={toggleChat}
+              aria-label="Toggle chat (keyboard shortcut: /)"
+              title="Click or press '/' to toggle chat"
             >
               /
             </button>
