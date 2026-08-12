@@ -17,10 +17,13 @@ A modern, real-time collaborative whiteboard application with integrated live ch
 
 - **Live Chat System**
   - Real-time messaging with Pusher Channels
-  - Floating modal chat interface triggered via "/" prefix
-  - User presence awareness
-  - Message timestamps and user avatars
-  - Join/leave notifications
+  - Floating modal chat interface triggered via "/" prefix in top-left
+  - **Global "/" keyboard shortcut** to toggle chat from anywhere (canvas, dashboard, etc.)
+  - Keyboard shortcut safely ignored when typing in inputs/textareas
+  - Press `Escape` to instantly close chat modal
+  - Click outside modal to dismiss without leaving indicators
+  - User presence awareness with message timestamps and user avatars
+  - Admin-controlled message deletion capability
 
 - **File Sharing**
   - Upload images (PNG, JPEG, GIF, WebP) and PDFs directly to canvas
@@ -139,6 +142,45 @@ Real-Time Updates → All Connected Clients
   - Navigate to `/admin`
   - Login with `ADMIN_ID` and `ADMIN_PASSWORD` from your `.env.local`
   - Manage passcodes, supervise activity, and control the system
+
+---
+
+## ⌨️ Keyboard Shortcuts & User Interactions
+
+### Chat Toggle
+
+| Trigger | Action | Details |
+|---------|--------|---------|
+| **`/` key** | Toggle chat modal | Works from anywhere (canvas, dashboard, inputs except active text fields) |
+| **Click `/` button** | Toggle chat modal | Located in top-left before username (e.g., "/ username") |
+| **`Escape` key** | Close chat | Instantly hides chat modal if open |
+| **Click outside** | Close chat | Clicking anywhere outside the modal dismisses it |
+
+### Canvas & Drawing
+
+| Trigger | Action |
+|---------|--------|
+| **Click & Drag** | Draw stroke on canvas |
+| **Tool buttons** | Select pencil, eraser, or clear |
+| **Color buttons** | Change brush color (5 options) |
+| **Width slider** | Adjust stroke thickness (1-8px) |
+| **Undo button** | Undo last stroke |
+
+### Smart "/" Key Behavior
+
+The "/" key intelligently detects context:
+- ✅ **Works in these situations:**
+  - Idle on canvas (no drawing)
+  - Idle on dashboard/header
+  - Anywhere outside text inputs
+  
+- ❌ **Ignored in these situations:**
+  - Typing in passcode input field
+  - Typing in chat message input
+  - Typing in any `<input>` or `<textarea>` element
+  - Typing in contenteditable elements
+
+This prevents accidental chat toggles while entering data!
 
 ---
 
@@ -307,29 +349,58 @@ Then restart the server to reinitialize.
 ## 📋 Features Breakdown
 
 ### Whiteboard Canvas
-- HTML5 Canvas API for drawing
-- Stroke serialization to JSON (points, color, width)
-- Undo via array slice
-- Real-time sync via Pusher
+- HTML5 Canvas API for drawing with real-time synchronization
+- Stroke serialization to JSON (points, color, width, eraser flag)
+- Undo functionality via array slice operations
+- Real-time sync via Pusher Channels to all connected clients
+- Support for multiple brush colors (5 options)
+- Adjustable stroke width (1-8px)
+- Eraser tool with configurable size
 
 ### Chat System
-- Floating modal triggered by "/" button in header
-- Close via Escape key or clicking outside
-- Message persistence in PostgreSQL
-- Auto-refresh every 3 seconds in admin panel
+- **Floating Modal UI:** Minimal, unobtrusive chat interface
+- **Global "/" Key Trigger:** Toggle chat from anywhere on the app
+  - Works from canvas, dashboard, or any element
+  - Safely ignored when typing in input/textarea fields
+  - Prevents accidental chat toggles during data entry
+- **Multiple Close Methods:**
+  - Press `Escape` key to instantly close
+  - Click the "/" button in top-left
+  - Click outside the modal to dismiss
+- **Message Persistence:** All messages stored in PostgreSQL
+- **Real-Time Updates:** Live message sync via Pusher Channels
+- **Admin Controls:** Admins can delete individual messages
+- **User Avatars:** Display user initials for easy identification
+- **Message Timestamps:** Each message shows time sent
 
 ### File Uploads
-- Accepts PNG, JPEG, GIF, WebP, PDF
-- Stores in Vercel Blob or filesystem
-- Displays as thumbnails in chat
-- Admin can delete any file
+- **Accepted Formats:** PNG, JPEG, GIF, WebP, PDF
+- **Storage:** Vercel Blob or filesystem fallback
+- **Preview:** Thumbnails displayed in chat stream
+- **Admin Management:** Delete any uploaded file via admin panel
+- **File Metadata:** Shows filename, size, upload time
 
 ### Admin Controls
-- **Passcode Management:** Generate, revoke, delete, batch operations
-- **Live Supervision:** Real-time message and stroke logs
-- **Emergency Lock:** Instant panic lock revokes all access
-- **Site Wipe:** Clear all data across all rooms
-- **Rate Limiting:** Protection against brute-force attacks
+- **Passcode Management:** 
+  - Generate new dynamic passcodes
+  - Set TTL (time-to-live) expiration
+  - Revoke or permanently delete passcodes
+  - Batch operations on multiple passcodes
+- **Live Supervision:**
+  - Real-time message and stroke logs
+  - File/attachment monitoring
+  - User activity tracking
+- **Granular Deletion:**
+  - Delete specific messages
+  - Delete individual files
+  - Clear entire room content
+- **Emergency Controls:**
+  - Instant panic lock (revokes all access)
+  - Global site wipe (clear all data)
+- **Security:**
+  - Rate limiting on verify and login endpoints
+  - HMAC-SHA256 token generation for admin sessions
+  - Session expiration tracking
 
 ---
 
