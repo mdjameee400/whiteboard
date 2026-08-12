@@ -17,13 +17,24 @@ const SEED_MESSAGES: ChatMessage[] = [
 
 function PasskeyModal({ onUnlock }: { onUnlock: () => void }) {
   const [passkey, setPasskey] = useState('')
+  const [error, setError] = useState('')
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (passkey === '289') {
+      setError('')
+      onUnlock()
+    } else {
+      setError('Incorrect passkey. Try again.')
+    }
+  }
   return (
     <div className="gate-overlay">
-      <form className="passkey-card" onSubmit={(event) => { event.preventDefault(); onUnlock() }}>
+      <form className="passkey-card" onSubmit={submit}>
         <button className="modal-close" type="button" aria-label="Close access dialog"><X size={18} /></button>
         <h1>ENTER PASSKEY TO ACCESS</h1>
         <label htmlFor="passkey">Passkey</label>
-        <input id="passkey" autoFocus type="password" value={passkey} onChange={(event) => setPasskey(event.target.value)} placeholder="••••••••••" />
+        <input id="passkey" autoFocus type="password" inputMode="numeric" value={passkey} onChange={(event) => { setPasskey(event.target.value); setError('') }} placeholder="••••••••••" aria-describedby={error ? 'passkey-error' : undefined} />
+        {error && <p id="passkey-error" className="passkey-error" role="alert">{error}</p>}
         <button className="forgot" type="button">FORGOT PASSKEY?</button>
         <button className="unlock" type="submit">UNLOCK WHITEBOARD</button>
       </form>
