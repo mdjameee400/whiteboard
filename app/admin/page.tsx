@@ -45,6 +45,16 @@ interface StrokeItem {
   created_at: string
 }
 
+interface AttachmentItem {
+  id: string
+  username: string
+  pathname: string
+  filename: string
+  content_type: string
+  size: number
+  created_at: string
+}
+
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null)
   const [adminIdInput, setAdminIdInput] = useState('')
@@ -57,6 +67,7 @@ export default function AdminPage() {
   const [passcodes, setPasscodes] = useState<PasscodeItem[]>([])
   const [messages, setMessages] = useState<MessageItem[]>([])
   const [strokes, setStrokes] = useState<StrokeItem[]>([])
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([])
   const [panicLocked, setPanicLocked] = useState(false)
   const [loadingData, setLoadingData] = useState(false)
 
@@ -119,6 +130,7 @@ export default function AdminPage() {
         const msgData = await msgRes.json()
         setMessages(msgData.messages || [])
         setStrokes(msgData.strokes || [])
+        setAttachments(msgData.attachments || [])
       }
 
       if (panicRes.ok) {
@@ -280,6 +292,25 @@ export default function AdminPage() {
       }
     } catch {
       alert('Failed to delete message')
+    }
+  }
+
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    if (!token) return
+    if (!confirm('Delete this attachment permanently?')) return
+
+    try {
+      const res = await fetch(`/api/admin/messages?attachment=${encodeURIComponent(attachmentId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (res.ok) {
+        showToast('Attachment deleted successfully')
+        fetchDashboardData()
+      }
+    } catch {
+      alert('Failed to delete attachment')
     }
   }
 
@@ -707,7 +738,7 @@ export default function AdminPage() {
 
         {/* --- TAB 2: LIVE SUPERVISION & AUDIT --- */}
         {activeTab === 'monitoring' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Live Chat Supervision Stream with Granular Message Deletion */}
             <div className="bg-[#151515] border border-white/10 rounded-2xl p-6 flex flex-col h-[520px]">
               <div className="flex items-center justify-between mb-4">
@@ -766,6 +797,48 @@ export default function AdminPage() {
                         <span className="text-neutral-500 ml-2">({s.width}px)</span>
                       </div>
                       <span className="text-neutral-500">{new Date(s.created_at).toLocaleTimeString()}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Uploaded Files & Attachments */}
+            <div className="bg-[#151515] border border-white/10 rounded-2xl p-6 flex flex-col h-[520px]">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <FileText size={18} /> Files & Images ({attachments.length})
+                </h2>
+                <span className="text-xs text-neutral-500">Hover to delete</span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-3 pr-2">
+                {attachments.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-neutral-500 text-sm">
+                    <FileText size={32} className="mb-2 opacity-50" />
+                    <span>No files uploaded</span>
+                  </div>
+                ) : (
+                  attachments.map((att) => (
+                    <div key={att.id} className="group bg-[#1c1c1c] border border-white/5 p-3 rounded-xl hover:border-white/20 transition">
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex-1 min-w-0">
+                          <span className="font-bold text-white text-xs block">{att.username}</span>
+                          <span className="text-xs text-neutral-400 truncate">{att.filename}</span>
+                        </div>
+                        <button
+                          onClick={() => handleDeleteAttachment(att.id)}
+                          className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 p-1 rounded transition flex-shrink-0 ml-2"
+                          title="Delete this file"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-neutral-500">
+                        <span>{(att.size / 1024).toFixed(1)} KB</span>
+                        <span>•</span>
+                        <span>{new Date(att.created_at).toLocaleTimeString()}</span>
+                      </div>
                     </div>
                   ))
                 )}

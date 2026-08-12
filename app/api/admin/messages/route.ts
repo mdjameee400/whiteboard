@@ -47,10 +47,12 @@ export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
+    const attachment = searchParams.get('attachment')
     const room = searchParams.get('room')
     const body = await request.json().catch(() => ({}))
 
     const targetId = id || body.id
+    const targetAttachmentId = attachment || body.attachment
     const targetRoom = room || body.room
 
     // 1. Delete individual message by ID
@@ -60,7 +62,22 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ message: `Message ${targetId} deleted successfully` })
     }
 
-    // 2. Delete messages/strokes by room
+    // 2. Delete individual attachment by ID
+    if (targetAttachmentId) {
+      const pool = await getDbPool()
+      if (pool) {
+        const client = await pool.connect()
+        try {
+          await client.query('DELETE FROM whiteboard_attachments WHERE id = $1', [targetAttachmentId])
+        } finally {
+          client.release()
+        }
+      }
+      await broadcastPusherEvent('whiteboard-channel', 'attachment-deleted', { attachmentId: targetAttachmentId, timestamp: new Date().toISOString() })
+      return NextResponse.json({ message: `Attachment ${targetAttachmentId} deleted successfully` })
+    }
+
+    // 3. Delete messages/strokes/attachments by room
     const pool = await getDbPool()
     if (targetRoom) {
       if (pool) {
