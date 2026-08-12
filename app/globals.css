@@ -9,8 +9,14 @@ body { margin: 0; background: #252525; color: #f5f5f5; font-family: Arial, Helve
 button, input { font: inherit; }
 button { cursor: pointer; }
 .whiteboard-shell { min-height: 100vh; background: #3c3c3c; padding-bottom: 18px; }
-.app-header { height: 45px; display: flex; align-items: center; justify-content: center; background: #242424; border-radius: 0 0 8px 8px; font-weight: 800; font-size: 18px; letter-spacing: -.5px; }
+.app-header { height: 45px; display: flex; align-items: center; justify-content: center; position: relative; background: #242424; border-radius: 0 0 8px 8px; font-weight: 800; font-size: 18px; letter-spacing: -.5px; }
+.user-badge { position: absolute; left: 18px; color: #aaa; font-size: 11px; font-weight: 400; letter-spacing: 0; }
+.chat-toggle { position: absolute; right: 18px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #555; border-radius: 999px; padding: 6px 9px; background: #111; color: #fff; }
+.chat-toggle span { font-size: 10px; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 186px; gap: 10px; max-width: 980px; margin: 17px auto 0; padding: 0 20px; }
+.workspace.chat-hidden { display: block; max-width: 1180px; }
+.workspace.chat-hidden .canvas-frame { min-height: calc(100vh - 85px); }
+.workspace.chat-hidden .drawing-canvas { min-height: calc(100vh - 85px); }
 .canvas-frame, .chat-panel { border: 7px solid #090909; border-radius: 8px; background: #fff; overflow: hidden; position: relative; box-shadow: 0 2px 4px #151515; }
 .canvas-frame { min-height: 440px; }
 .drawing-canvas { display: block; width: 100%; height: 100%; min-height: 440px; touch-action: none; background: #fff; }
@@ -46,6 +52,14 @@ button { cursor: pointer; }
 .gate-overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #0009; backdrop-filter: blur(1px); }
 .passkey-card { width: min(355px, calc(100vw - 30px)); position: relative; padding: 26px 27px 25px; border: 7px solid #454545; border-radius: 14px; background: #fff; color: #111; box-shadow: 0 5px 0 #111; }
 .passkey-card h1 { margin: 0 0 16px; text-align: center; font-size: 18px; letter-spacing: -.3px; }
+.username-card { width: min(650px, calc(100vw - 60px)); padding: 62px 44px 44px; border: 2px solid #444; border-radius: 14px; background: #141414; color: #f5f5f5; box-shadow: 0 16px 42px #0008; }
+.username-card h1 { font-size: 42px; margin-bottom: 9px; }
+.username-card label { color: #aaa; text-align: center; font-size: 30px; margin-bottom: 88px; }
+.username-card input { height: 105px; border: 2px solid #3d3d3d; border-radius: 7px; background: #090909; color: #fff; text-align: center; font-size: 30px; letter-spacing: 0; }
+.username-card input::placeholder { color: #777; }
+.gate-subtitle { margin: -2px 0 88px; color: #aaa; text-align: center; font-size: 30px; }
+.gate-back { position: absolute; top: 58px; left: 58px; border: 0; background: transparent; color: #ddd; }
+.username-card .unlock { height: 88px; margin-top: 58px; background: #fff; color: #111; font-size: 20px; letter-spacing: 2px; }
 .passkey-card label { display: block; margin-bottom: 6px; font-size: 13px; }
 .passkey-card input { width: 100%; height: 38px; border: 3px solid #111; border-radius: 6px; padding: 0 10px; color: #111; font-size: 18px; letter-spacing: 3px; }
 .passkey-error { margin: 7px 0 -5px; color: #8b1e1e; font-size: 12px; }
@@ -53,4 +67,4 @@ button { cursor: pointer; }
 .unlock { width: 100%; height: 38px; border: 1px solid #111; border-radius: 6px; background: #3a3a3a; color: #fff; font-size: 13px; font-weight: 700; }
 .modal-close { position: absolute; right: 7px; top: 6px; border: 0; background: transparent; color: #555; }
 .status-spark { position: fixed; right: 28px; bottom: 25px; color: #aaa; font-size: 24px; }
-@media (max-width: 700px) { .workspace { grid-template-columns: 1fr; padding: 0 10px; margin-top: 10px; } .chat-panel { min-height: 260px; } .canvas-frame, .drawing-canvas { min-height: 390px; } .toolbar { transform: translateX(-50%) scale(.82); transform-origin: top center; } .app-header { font-size: 16px; } }
+@media (max-width: 700px) { .workspace { grid-template-columns: 1fr; padding: 0 10px; margin-top: 10px; } .workspace.chat-hidden .canvas-frame, .workspace.chat-hidden .drawing-canvas { min-height: calc(100vh - 70px); } .chat-panel { min-height: 260px; } .canvas-frame, .drawing-canvas { min-height: 390px; } .toolbar { transform: translateX(-50%) scale(.82); transform-origin: top center; } .app-header { font-size: 16px; } .username-card { width: calc(100vw - 58px); padding: 54px 42px 42px; } .username-card h1 { font-size: 31px; } .username-card label, .gate-subtitle { font-size: 23px; } .username-card label, .gate-subtitle { margin-bottom: 55px; } .username-card input { height: 76px; font-size: 23px; } .username-card .unlock { height: 70px; margin-top: 40px; font-size: 16px; } .gate-back { top: 42px; left: 42px; } }
