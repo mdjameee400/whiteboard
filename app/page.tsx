@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
+import Pusher from 'pusher-js'
 import { ArrowLeft, Download, Eraser, FileText, Image as ImageIcon, Paperclip, Pencil, Trash2, Undo2, X, RefreshCw } from 'lucide-react'
 
 type Point = { x: number; y: number }
@@ -384,6 +385,7 @@ function ChatPanel({
 
 export default function Home() {
   const [stage, setStage] = useState<'passkey' | 'username' | 'ready'>('passkey')
+  const [passcode, setPasscode] = useState('')
   const [username, setUsername] = useState('')
   const [chatJoined, setChatJoined] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
@@ -393,7 +395,7 @@ export default function Home() {
   const [width, setWidth] = useState(3)
   const modalRef = useRef<HTMLDivElement>(null)
 
-  const { data, mutate } = useSWR(stage === 'ready' ? '/api/room?room=main' : null, fetcher, {
+  const { data, mutate } = useSWR(stage === 'ready' ? `/api/room?passcode=${encodeURIComponent(passcode)}` : null, fetcher, {
     refreshInterval: 1200,
     revalidateOnFocus: true,
   })
@@ -405,6 +407,44 @@ export default function Home() {
       setStage('passkey')
     }
   }, [data])
+
+  // Subscribe to passcode-specific Pusher channel for real-time updates
+  useEffect(() => {
+    if (stage !== 'ready' || !passcode) return
+
+    const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY
+    const pusherCluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER || 'mt1'
+
+    if (!pusherKey) {
+      console.warn('Pusher key not configured. Real-time updates disabled.')
+      return
+    }
+
+    const pusher = new Pusher(pusherKey, {
+      cluster: pusherCluster,
+    })
+
+    const channelName = `room-${passcode}`
+    const channel = pusher.subscribe(channelName)
+
+    channel.bind('new-message', () => {
+      mutate()
+    })
+
+    channel.bind('new-stroke', () => {
+      mutate()
+    })
+
+    channel.bind('new-attachment', () => {
+      mutate()
+    })
+
+    return () => {
+      channel.unbind_all()
+      pusher.unsubscribe(channelName)
+      pusher.disconnect()
+    }
+  }, [stage, passcode, mutate])
 
   // Handle global keyboard shortcuts and click outside to close chat
   useEffect(() => {
@@ -463,7 +503,7 @@ export default function Home() {
     const res = await fetch('/api/room', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ room: 'main', username, ...body }),
+      body: JSON.stringify({ passcode, username, ...body }),
     })
     const json = await res.json()
     if (json?.locked) {
@@ -553,7 +593,15 @@ export default function Home() {
       {stage !== 'ready' && (
         <Gate
           mode={stage}
-          onSubmit={(value) => (stage === 'passkey' ? setStage('username') : (setUsername(value), setStage('ready')))}
+          onSubmit={(value) => {
+            if (stage === 'passkey') {
+              setPasscode(value)
+              setStage('username')
+            } else {
+              setUsername(value)
+              setStage('ready')
+            }
+          }}
         />
       )}
     </main>

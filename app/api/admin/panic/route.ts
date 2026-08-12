@@ -30,8 +30,9 @@ export async function POST(request: Request) {
     if (lock) {
       // Emergency: revoke all active passcodes and kick out active user sessions
       await revokeAllPasscodes()
-      await broadcastPusherEvent('whiteboard-channel', 'system-locked', { timestamp: new Date().toISOString() })
-      await broadcastPusherEvent('whiteboard-channel', 'session-revoked', { passcodeId: 'all', timestamp: new Date().toISOString() })
+      // Broadcast to admin channel for system-wide events
+      await broadcastPusherEvent('whiteboard-admin', 'system-locked', { timestamp: new Date().toISOString() })
+      await broadcastPusherEvent('whiteboard-admin', 'session-revoked', { passcodeId: 'all', timestamp: new Date().toISOString() })
     }
 
     return NextResponse.json({

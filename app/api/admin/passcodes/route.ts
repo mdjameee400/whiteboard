@@ -76,7 +76,7 @@ export async function DELETE(request: Request) {
           await revokePasscode(singleId)
         }
       }
-      await broadcastPusherEvent('whiteboard-channel', 'session-revoked', { passcodeId: 'bulk', timestamp: new Date().toISOString() })
+      await broadcastPusherEvent('whiteboard-admin', 'session-revoked', { passcodeId: 'bulk', timestamp: new Date().toISOString() })
       return NextResponse.json({ message: `Passcodes ${isPermanent ? 'deleted' : 'revoked'} successfully` })
     }
 
@@ -87,14 +87,14 @@ export async function DELETE(request: Request) {
     if (isPermanent) {
       const success = await deletePasscodePermanently(id)
       if (success) {
-        await broadcastPusherEvent('whiteboard-channel', 'session-revoked', { passcodeId: id, timestamp: new Date().toISOString() })
+        await broadcastPusherEvent('whiteboard-admin', 'session-revoked', { passcodeId: id, timestamp: new Date().toISOString() })
         return NextResponse.json({ message: 'Passcode permanently deleted' })
       }
       return NextResponse.json({ error: 'Passcode not found' }, { status: 404 })
     } else {
       const success = await revokePasscode(id)
       if (success) {
-        await broadcastPusherEvent('whiteboard-channel', 'session-revoked', { passcodeId: id, timestamp: new Date().toISOString() })
+        await broadcastPusherEvent('whiteboard-admin', 'session-revoked', { passcodeId: id, timestamp: new Date().toISOString() })
         return NextResponse.json({ message: 'Passcode revoked successfully' })
       }
       return NextResponse.json({ error: 'Passcode not found' }, { status: 404 })

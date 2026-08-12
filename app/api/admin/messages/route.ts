@@ -58,7 +58,8 @@ export async function DELETE(request: Request) {
     // 1. Delete individual message by ID
     if (targetId) {
       await deleteMessageById(targetId)
-      await broadcastPusherEvent('whiteboard-channel', 'message-deleted', { messageId: targetId, timestamp: new Date().toISOString() })
+      // Broadcast to all rooms since we don't know which room this message belongs to
+      await broadcastPusherEvent('whiteboard-admin', 'message-deleted', { messageId: targetId, timestamp: new Date().toISOString() })
       return NextResponse.json({ message: `Message ${targetId} deleted successfully` })
     }
 
@@ -73,11 +74,12 @@ export async function DELETE(request: Request) {
           client.release()
         }
       }
-      await broadcastPusherEvent('whiteboard-channel', 'attachment-deleted', { attachmentId: targetAttachmentId, timestamp: new Date().toISOString() })
+      // Broadcast to all rooms since we don't know which room this attachment belongs to
+      await broadcastPusherEvent('whiteboard-admin', 'attachment-deleted', { attachmentId: targetAttachmentId, timestamp: new Date().toISOString() })
       return NextResponse.json({ message: `Attachment ${targetAttachmentId} deleted successfully` })
     }
 
-    // 3. Delete messages/strokes/attachments by room
+    // 3. Delete messages/strokes/attachments by room (passcode)
     const pool = await getDbPool()
     if (targetRoom) {
       if (pool) {
@@ -92,12 +94,13 @@ export async function DELETE(request: Request) {
           client.release()
         }
       }
-      await broadcastPusherEvent('whiteboard-channel', 'clear-event', { room: targetRoom, timestamp: new Date().toISOString() })
-      await broadcastPusherEvent('whiteboard-channel', 'chat-cleared', { room: targetRoom, timestamp: new Date().toISOString() })
+      // Broadcast to the specific room/passcode
+      await broadcastPusherEvent(`room-${targetRoom}`, 'clear-event', { room: targetRoom, timestamp: new Date().toISOString() })
+      await broadcastPusherEvent(`room-${targetRoom}`, 'chat-cleared', { room: targetRoom, timestamp: new Date().toISOString() })
       return NextResponse.json({ message: `Content cleared for room "${targetRoom}"` })
     }
 
-    // 3. Bulk clear all rooms & site content
+    // 4. Bulk clear all rooms & site content
     if (pool) {
       const client = await pool.connect()
       try {
@@ -111,8 +114,9 @@ export async function DELETE(request: Request) {
       }
     }
 
-    await broadcastPusherEvent('whiteboard-channel', 'clear-event', { timestamp: new Date().toISOString() })
-    await broadcastPusherEvent('whiteboard-channel', 'chat-cleared', { timestamp: new Date().toISOString() })
+    // Broadcast admin-level clear event
+    await broadcastPusherEvent('whiteboard-admin', 'clear-event', { timestamp: new Date().toISOString() })
+    await broadcastPusherEvent('whiteboard-admin', 'chat-cleared', { timestamp: new Date().toISOString() })
 
     return NextResponse.json({ message: 'All whiteboard content and live chat history cleared' })
   } catch (err) {
